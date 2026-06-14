@@ -1,0 +1,961 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="theme-color" content="#0d0f14">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Moliya">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<title>Moliyaviy Kalkulyator</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Space+Grotesk:wght@400;500;600;700&display=swap');
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #0d0f14;
+    --surface: #161a23;
+    --surface2: #1e2330;
+    --border: #272d3d;
+    --gold: #c9a84c;
+    --gold-light: #e8c96b;
+    --gold-dim: rgba(201,168,76,0.13);
+    --text: #e8eaf0;
+    --text-dim: #7a8099;
+    --green: #3ecf8e;
+    --red: #ff6b6b;
+    --blue: #4d9de0;
+    --safe-top: env(safe-area-inset-top, 0px);
+    --safe-bottom: env(safe-area-inset-bottom, 0px);
+  }
+
+  html, body {
+    height: 100%;
+    overflow: hidden;
+  }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Inter', sans-serif;
+    display: flex;
+    flex-direction: column;
+    padding-top: var(--safe-top);
+    padding-bottom: var(--safe-bottom);
+    -webkit-tap-highlight-color: transparent;
+    -webkit-touch-callout: none;
+    user-select: none;
+  }
+
+  /* ── STATUS BAR AREA ── */
+  .app-header {
+    background: var(--bg);
+    padding: 14px 20px 10px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-shrink: 0;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .app-title {
+    font-family: 'Space Grotesk', sans-serif;
+    font-size: 18px;
+    font-weight: 700;
+    color: var(--text);
+  }
+
+  .app-title span { color: var(--gold); }
+
+  .app-badge {
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    color: var(--gold);
+    background: var(--gold-dim);
+    padding: 3px 8px;
+    border-radius: 20px;
+    border: 1px solid var(--gold);
+  }
+
+  /* ── TABS ── */
+  .tabs {
+    display: flex;
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    flex-shrink: 0;
+  }
+
+  .tab {
+    flex: 1;
+    padding: 13px 8px;
+    border: none;
+    background: transparent;
+    color: var(--text-dim);
+    font-family: 'Inter', sans-serif;
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    border-bottom: 2px solid transparent;
+    transition: all .2s;
+    position: relative;
+  }
+
+  .tab.active {
+    color: var(--gold);
+    border-bottom-color: var(--gold);
+    font-weight: 600;
+  }
+
+  .tab svg { width: 16px; height: 16px; flex-shrink: 0; }
+
+  /* ── SCROLL BODY ── */
+  .scroll-body {
+    flex: 1;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    padding: 0 0 20px;
+  }
+
+  .scroll-body::-webkit-scrollbar { display: none; }
+
+  /* ── PANEL ── */
+  .panel { display: none; padding: 16px; }
+  .panel.active { display: block; animation: fadeIn .22s ease; }
+
+  @keyframes fadeIn { from { opacity:0; transform:translateY(5px); } to { opacity:1; transform:none; } }
+
+  /* ── CARDS ── */
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 18px;
+    margin-bottom: 12px;
+  }
+
+  .card-title {
+    font-family: 'Space Grotesk', sans-serif;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: var(--gold);
+    margin-bottom: 16px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .card-title::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: var(--border);
+  }
+
+  /* ── FIELDS ── */
+  .field { margin-bottom: 14px; }
+  .field:last-of-type { margin-bottom: 0; }
+
+  label {
+    display: block;
+    font-size: 11px;
+    font-weight: 500;
+    color: var(--text-dim);
+    margin-bottom: 6px;
+    letter-spacing: .3px;
+    user-select: none;
+  }
+
+  .input-wrap { position: relative; display: flex; align-items: center; }
+
+  /* Formatted display input */
+  .num-display {
+    width: 100%;
+    background: var(--surface2);
+    border: 1.5px solid var(--border);
+    border-radius: 10px;
+    padding: 12px 50px 12px 14px;
+    color: var(--text);
+    font-family: 'Space Grotesk', sans-serif;
+    font-size: 17px;
+    font-weight: 600;
+    outline: none;
+    transition: border-color .2s, box-shadow .2s;
+    cursor: text;
+    letter-spacing: .5px;
+    -webkit-appearance: none;
+    appearance: none;
+  }
+
+  .num-display:focus {
+    border-color: var(--gold);
+    box-shadow: 0 0 0 3px var(--gold-dim);
+  }
+
+  /* Hide real input but keep keyboard triggerable */
+  .num-real {
+    position: absolute;
+    opacity: 0;
+    width: 1px;
+    height: 1px;
+    left: 0; top: 0;
+    pointer-events: none;
+    font-size: 16px; /* prevent iOS zoom */
+  }
+
+  .input-suffix {
+    position: absolute;
+    right: 14px;
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--text-dim);
+    pointer-events: none;
+    letter-spacing: .5px;
+  }
+
+  select {
+    width: 100%;
+    background: var(--surface2);
+    border: 1.5px solid var(--border);
+    border-radius: 10px;
+    padding: 12px 36px 12px 14px;
+    color: var(--text);
+    font-family: 'Inter', sans-serif;
+    font-size: 14px;
+    font-weight: 500;
+    outline: none;
+    -webkit-appearance: none;
+    appearance: none;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%237a8099' stroke-width='1.5' fill='none' stroke-linecap='round'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 14px center;
+    transition: border-color .2s;
+  }
+
+  select:focus { border-color: var(--gold); box-shadow: 0 0 0 3px var(--gold-dim); }
+
+  /* ── SLIDER ── */
+  .slider-wrap { margin-top: 8px; }
+
+  input[type="range"] {
+    -webkit-appearance: none;
+    width: 100%;
+    height: 4px;
+    background: var(--border);
+    border-radius: 2px;
+    outline: none;
+    cursor: pointer;
+  }
+
+  input[type="range"]::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    background: var(--gold);
+    box-shadow: 0 0 0 4px var(--gold-dim);
+    cursor: pointer;
+  }
+
+  .slider-labels {
+    display: flex;
+    justify-content: space-between;
+    font-size: 10px;
+    color: var(--text-dim);
+    margin-top: 4px;
+  }
+
+  /* ── CALC BUTTON ── */
+  .calc-btn {
+    width: 100%;
+    padding: 15px;
+    background: var(--gold);
+    color: #0d0f14;
+    border: none;
+    border-radius: 12px;
+    font-family: 'Space Grotesk', sans-serif;
+    font-size: 15px;
+    font-weight: 700;
+    cursor: pointer;
+    letter-spacing: .5px;
+    margin-top: 16px;
+    transition: all .15s;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .calc-btn:active { transform: scale(.97); background: var(--gold-light); }
+
+  /* ── RESULT CARD ── */
+  .result-card {
+    background: linear-gradient(135deg, #161b2a 0%, #1a2036 100%);
+    border: 1.5px solid var(--gold);
+    border-radius: 16px;
+    padding: 18px;
+    margin-bottom: 12px;
+    display: none;
+    animation: fadeIn .3s ease;
+  }
+
+  .result-card.show { display: block; }
+
+  .result-header {
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 2.5px;
+    text-transform: uppercase;
+    color: var(--gold);
+    margin-bottom: 14px;
+  }
+
+  .result-main {
+    margin-bottom: 16px;
+    padding-bottom: 16px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .result-label { font-size: 11px; color: var(--text-dim); margin-bottom: 3px; }
+
+  .result-big {
+    font-family: 'Space Grotesk', sans-serif;
+    font-size: clamp(20px, 6vw, 28px);
+    font-weight: 700;
+    color: var(--gold-light);
+    line-height: 1;
+    letter-spacing: -.5px;
+  }
+
+  .result-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+    margin-bottom: 14px;
+  }
+
+  .ri-label { font-size: 10px; color: var(--text-dim); margin-bottom: 3px; }
+  .ri-val {
+    font-family: 'Space Grotesk', sans-serif;
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--text);
+  }
+
+  .profit { color: var(--green) !important; }
+  .cost { color: var(--red) !important; }
+
+  /* ── BARS ── */
+  .chart-area {
+    border-top: 1px solid var(--border);
+    padding-top: 14px;
+    margin-bottom: 12px;
+  }
+
+  .chart-label {
+    font-size: 10px;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    color: var(--text-dim);
+    margin-bottom: 10px;
+  }
+
+  .bar-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 7px;
+  }
+
+  .bar-name { font-size: 10px; color: var(--text-dim); width: 80px; flex-shrink: 0; text-align: right; }
+  .bar-track { flex: 1; height: 7px; background: var(--surface2); border-radius: 4px; overflow: hidden; }
+  .bar-fill { height: 100%; border-radius: 4px; transition: width .6s cubic-bezier(.4,0,.2,1); width: 0%; }
+  .bar-fill.gold { background: var(--gold); }
+  .bar-fill.green { background: var(--green); }
+  .bar-fill.blue { background: var(--blue); }
+  .bar-fill.red { background: var(--red); }
+  .bar-val { font-family: 'Space Grotesk', sans-serif; font-size: 10px; font-weight: 600; color: var(--text-dim); width: 52px; flex-shrink: 0; }
+
+  /* ── SCHEDULE ── */
+  .sched-toggle {
+    width: 100%;
+    padding: 10px;
+    background: transparent;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    color: var(--text-dim);
+    font-family: 'Inter', sans-serif;
+    font-size: 12px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    transition: all .2s;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .sched-toggle:active { border-color: var(--gold); color: var(--gold); }
+
+  .sched-wrap {
+    display: none;
+    margin-top: 10px;
+    border-radius: 10px;
+    overflow: hidden;
+    border: 1px solid var(--border);
+    max-height: 260px;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .sched-wrap::-webkit-scrollbar { display: none; }
+  .sched-wrap.show { display: block; }
+
+  table { width: 100%; border-collapse: collapse; }
+
+  thead th {
+    background: var(--surface2);
+    padding: 8px 10px;
+    text-align: left;
+    font-size: 10px;
+    font-weight: 600;
+    color: var(--text-dim);
+    letter-spacing: .8px;
+    text-transform: uppercase;
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    white-space: nowrap;
+  }
+
+  tbody td {
+    padding: 8px 10px;
+    border-top: 1px solid var(--border);
+    font-family: 'Space Grotesk', sans-serif;
+    font-size: 11px;
+    color: var(--text);
+    white-space: nowrap;
+  }
+
+  tbody tr:active td { background: var(--surface2); }
+
+  /* ── INSTALL BANNER ── */
+  .install-banner {
+    display: none;
+    margin: 0 16px 12px;
+    background: var(--gold-dim);
+    border: 1px solid var(--gold);
+    border-radius: 12px;
+    padding: 12px 14px;
+    align-items: center;
+    gap: 10px;
+    animation: fadeIn .3s ease;
+  }
+
+  .install-banner.show { display: flex; }
+
+  .install-text {
+    flex: 1;
+    font-size: 12px;
+    color: var(--text-dim);
+  }
+
+  .install-text strong { color: var(--gold); display: block; font-size: 13px; margin-bottom: 2px; }
+
+  .install-btn {
+    background: var(--gold);
+    color: #0d0f14;
+    border: none;
+    border-radius: 8px;
+    padding: 8px 14px;
+    font-family: 'Space Grotesk', sans-serif;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+
+  .install-close {
+    background: none;
+    border: none;
+    color: var(--text-dim);
+    font-size: 18px;
+    cursor: pointer;
+    line-height: 1;
+    padding: 0;
+    flex-shrink: 0;
+  }
+</style>
+</head>
+<body>
+
+<!-- APP HEADER -->
+<div class="app-header">
+  <div class="app-title">Moliya<span>.</span></div>
+  <div class="app-badge">UZS</div>
+</div>
+
+<!-- INSTALL BANNER -->
+<div class="install-banner" id="install-banner">
+  <div class="install-text">
+    <strong>📱 Ilovani o'rnating</strong>
+    Offline ishlaydi, telefonga APK kabi qo'shiladi
+  </div>
+  <button class="install-btn" id="install-btn">O'rnatish</button>
+  <button class="install-close" onclick="document.getElementById('install-banner').classList.remove('show')">×</button>
+</div>
+
+<!-- TABS -->
+<div class="tabs">
+  <button class="tab active" onclick="switchTab('deposit')" id="tab-deposit">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
+    Omonat
+  </button>
+  <button class="tab" onclick="switchTab('credit')" id="tab-credit">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20"/></svg>
+    Kredit
+  </button>
+</div>
+
+<!-- SCROLL BODY -->
+<div class="scroll-body">
+
+  <!-- ══════════════ OMONAT ══════════════ -->
+  <div class="panel active" id="panel-deposit">
+
+    <div class="card">
+      <div class="card-title">Parametrlar</div>
+
+      <div class="field">
+        <label>Boshlang'ich summa</label>
+        <div class="input-wrap">
+          <div class="num-display" id="d-amount-disp" tabindex="0" onclick="focusReal('d-amount-real')">10 000 000</div>
+          <input class="num-real" type="number" id="d-amount-real" inputmode="numeric" value="10000000"
+            oninput="updateDisp('d-amount-real','d-amount-disp'); syncSl('d-amount-real','d-amount-sl',0,200000000)">
+          <span class="input-suffix">UZS</span>
+        </div>
+        <div class="slider-wrap">
+          <input type="range" id="d-amount-sl" min="0" max="200000000" step="500000" value="10000000"
+            oninput="syncFromSl('d-amount-sl','d-amount-real','d-amount-disp')">
+          <div class="slider-labels"><span>0</span><span>200 mln</span></div>
+        </div>
+      </div>
+
+      <div class="field">
+        <label>Yillik foiz stavkasi</label>
+        <div class="input-wrap">
+          <div class="num-display" id="d-rate-disp" onclick="focusReal('d-rate-real')">22</div>
+          <input class="num-real" type="number" id="d-rate-real" inputmode="decimal" value="22" min="0" max="100" step="0.1"
+            oninput="updateDispRaw('d-rate-real','d-rate-disp'); syncSl('d-rate-real','d-rate-sl',0,50)">
+          <span class="input-suffix">%</span>
+        </div>
+        <div class="slider-wrap">
+          <input type="range" id="d-rate-sl" min="0" max="50" step="0.1" value="22"
+            oninput="syncFromSl('d-rate-sl','d-rate-real','d-rate-disp', true)">
+          <div class="slider-labels"><span>0%</span><span>50%</span></div>
+        </div>
+      </div>
+
+      <div class="field">
+        <label>Muddat</label>
+        <div class="input-wrap">
+          <div class="num-display" id="d-months-disp" onclick="focusReal('d-months-real')">12</div>
+          <input class="num-real" type="number" id="d-months-real" inputmode="numeric" value="12" min="1" max="360"
+            oninput="updateDispRaw('d-months-real','d-months-disp'); syncSl('d-months-real','d-months-sl',1,360)">
+          <span class="input-suffix">oy</span>
+        </div>
+        <div class="slider-wrap">
+          <input type="range" id="d-months-sl" min="1" max="360" step="1" value="12"
+            oninput="syncFromSl('d-months-sl','d-months-real','d-months-disp', true)">
+          <div class="slider-labels"><span>1 oy</span><span>30 yil</span></div>
+        </div>
+      </div>
+
+      <div class="field">
+        <label>Foiz turi</label>
+        <select id="d-type">
+          <option value="simple">Oddiy foiz (kapitallashtirmasdan)</option>
+          <option value="compound">Murakkab foiz (oylik kapitalizatsiya)</option>
+        </select>
+      </div>
+
+      <div class="field">
+        <label>Oylik qo'shimcha to'lov</label>
+        <div class="input-wrap">
+          <div class="num-display" id="d-extra-disp" onclick="focusReal('d-extra-real')">0</div>
+          <input class="num-real" type="number" id="d-extra-real" inputmode="numeric" value="0"
+            oninput="updateDisp('d-extra-real','d-extra-disp')">
+          <span class="input-suffix">UZS</span>
+        </div>
+      </div>
+
+      <button class="calc-btn" onclick="calcDeposit()">Hisoblash →</button>
+    </div>
+
+    <!-- Result -->
+    <div class="result-card" id="d-result">
+      <div class="result-header">📊 Natija</div>
+      <div class="result-main">
+        <div class="result-label">Muddat oxirida jami summa</div>
+        <div class="result-big" id="d-total">—</div>
+      </div>
+      <div class="result-grid">
+        <div><div class="ri-label">Boshlang'ich</div><div class="ri-val" id="d-r-principal">—</div></div>
+        <div><div class="ri-label">Qo'shimcha</div><div class="ri-val" id="d-r-extra">—</div></div>
+        <div><div class="ri-label">Foiz daromadi</div><div class="ri-val profit" id="d-r-profit">—</div></div>
+        <div><div class="ri-label">Samarali stavka</div><div class="ri-val" id="d-r-eff">—</div></div>
+      </div>
+      <div class="chart-area">
+        <div class="chart-label">Tarkibi</div>
+        <div class="bar-row"><span class="bar-name">Asosiy</span><div class="bar-track"><div class="bar-fill gold" id="db-p"></div></div><span class="bar-val" id="db-p-v">—</span></div>
+        <div class="bar-row"><span class="bar-name">Qo'shimcha</span><div class="bar-track"><div class="bar-fill blue" id="db-e"></div></div><span class="bar-val" id="db-e-v">—</span></div>
+        <div class="bar-row"><span class="bar-name">Foiz</span><div class="bar-track"><div class="bar-fill green" id="db-i"></div></div><span class="bar-val" id="db-i-v">—</span></div>
+      </div>
+      <button class="sched-toggle" onclick="toggleSched('d-sched')">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg>
+        Oylik jadval
+      </button>
+      <div class="sched-wrap" id="d-sched">
+        <table><thead><tr><th>Oy</th><th>Foiz</th><th>Jami</th></tr></thead><tbody id="d-sched-body"></tbody></table>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- ══════════════ KREDIT ══════════════ -->
+  <div class="panel" id="panel-credit">
+
+    <div class="card">
+      <div class="card-title">Parametrlar</div>
+
+      <div class="field">
+        <label>Kredit summasi</label>
+        <div class="input-wrap">
+          <div class="num-display" id="c-amount-disp" onclick="focusReal('c-amount-real')">50 000 000</div>
+          <input class="num-real" type="number" id="c-amount-real" inputmode="numeric" value="50000000"
+            oninput="updateDisp('c-amount-real','c-amount-disp'); syncSl('c-amount-real','c-amount-sl',0,500000000)">
+          <span class="input-suffix">UZS</span>
+        </div>
+        <div class="slider-wrap">
+          <input type="range" id="c-amount-sl" min="0" max="500000000" step="1000000" value="50000000"
+            oninput="syncFromSl('c-amount-sl','c-amount-real','c-amount-disp')">
+          <div class="slider-labels"><span>0</span><span>500 mln</span></div>
+        </div>
+      </div>
+
+      <div class="field">
+        <label>Yillik foiz stavkasi</label>
+        <div class="input-wrap">
+          <div class="num-display" id="c-rate-disp" onclick="focusReal('c-rate-real')">24</div>
+          <input class="num-real" type="number" id="c-rate-real" inputmode="decimal" value="24" min="0" max="100" step="0.1"
+            oninput="updateDispRaw('c-rate-real','c-rate-disp'); syncSl('c-rate-real','c-rate-sl',0,60)">
+          <span class="input-suffix">%</span>
+        </div>
+        <div class="slider-wrap">
+          <input type="range" id="c-rate-sl" min="0" max="60" step="0.1" value="24"
+            oninput="syncFromSl('c-rate-sl','c-rate-real','c-rate-disp', true)">
+          <div class="slider-labels"><span>0%</span><span>60%</span></div>
+        </div>
+      </div>
+
+      <div class="field">
+        <label>Muddat</label>
+        <div class="input-wrap">
+          <div class="num-display" id="c-months-disp" onclick="focusReal('c-months-real')">24</div>
+          <input class="num-real" type="number" id="c-months-real" inputmode="numeric" value="24" min="1" max="360"
+            oninput="updateDispRaw('c-months-real','c-months-disp'); syncSl('c-months-real','c-months-sl',1,360)">
+          <span class="input-suffix">oy</span>
+        </div>
+        <div class="slider-wrap">
+          <input type="range" id="c-months-sl" min="1" max="360" step="1" value="24"
+            oninput="syncFromSl('c-months-sl','c-months-real','c-months-disp', true)">
+          <div class="slider-labels"><span>1 oy</span><span>30 yil</span></div>
+        </div>
+      </div>
+
+      <div class="field">
+        <label>To'lov turi</label>
+        <select id="c-type">
+          <option value="annuity">Annuitet (teng oylik to'lovlar)</option>
+          <option value="differentiated">Differensial (kamayib boruvchi)</option>
+        </select>
+      </div>
+
+      <div class="field">
+        <label>Boshlang'ich to'lov</label>
+        <div class="input-wrap">
+          <div class="num-display" id="c-down-disp" onclick="focusReal('c-down-real')">0</div>
+          <input class="num-real" type="number" id="c-down-real" inputmode="numeric" value="0"
+            oninput="updateDisp('c-down-real','c-down-disp')">
+          <span class="input-suffix">UZS</span>
+        </div>
+      </div>
+
+      <button class="calc-btn" onclick="calcCredit()">Hisoblash →</button>
+    </div>
+
+    <!-- Result -->
+    <div class="result-card" id="c-result">
+      <div class="result-header">📊 Natija</div>
+      <div class="result-main">
+        <div class="result-label">Oylik to'lov (1-oy)</div>
+        <div class="result-big" id="c-monthly-pay">—</div>
+      </div>
+      <div class="result-grid">
+        <div><div class="ri-label">Kredit summasi</div><div class="ri-val" id="c-r-principal">—</div></div>
+        <div><div class="ri-label">Jami foiz</div><div class="ri-val cost" id="c-r-interest">—</div></div>
+        <div><div class="ri-label">Jami to'lov</div><div class="ri-val" id="c-r-total">—</div></div>
+        <div><div class="ri-label">Ortiqcha %</div><div class="ri-val cost" id="c-r-overpay">—</div></div>
+      </div>
+      <div class="chart-area">
+        <div class="chart-label">To'lov tarkibi</div>
+        <div class="bar-row"><span class="bar-name">Asosiy qarz</span><div class="bar-track"><div class="bar-fill blue" id="cb-l"></div></div><span class="bar-val" id="cb-l-v">—</span></div>
+        <div class="bar-row"><span class="bar-name">Foiz</span><div class="bar-track"><div class="bar-fill red" id="cb-i"></div></div><span class="bar-val" id="cb-i-v">—</span></div>
+      </div>
+      <button class="sched-toggle" onclick="toggleSched('c-sched')">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg>
+        To'lov jadvali
+      </button>
+      <div class="sched-wrap" id="c-sched">
+        <table><thead><tr><th>Oy</th><th>To'lov</th><th>Asosiy</th><th>Foiz</th><th>Qoldiq</th></tr></thead><tbody id="c-sched-body"></tbody></table>
+      </div>
+    </div>
+
+  </div>
+
+</div><!-- /scroll-body -->
+
+<script>
+// ─── NUMBER FORMATTING ───
+function fmtNum(n) {
+  // Format with space separator: 100 000 000
+  return Math.round(n).toString().replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
+}
+
+function fmtShort(n) {
+  if (n >= 1e9) return (n/1e9).toFixed(1)+'B';
+  if (n >= 1e6) return (n/1e6).toFixed(1)+'M';
+  if (n >= 1e3) return (n/1e3).toFixed(0)+'K';
+  return Math.round(n).toString();
+}
+
+function fmtResult(n) {
+  // For results: show with space separator
+  if (n >= 1e9) return fmtNum(Math.round(n/1e6)*1e6); // round to million for billions
+  return fmtNum(n) + ' so\'m';
+}
+
+// Focus real (hidden) input to open keyboard
+function focusReal(id) {
+  const el = document.getElementById(id);
+  el.style.pointerEvents = 'auto';
+  el.focus();
+  // select all
+  el.select && el.select();
+  setTimeout(() => { el.style.pointerEvents = 'none'; }, 100);
+}
+
+// Update display div with formatted number
+function updateDisp(realId, dispId) {
+  const v = parseFloat(document.getElementById(realId).value) || 0;
+  document.getElementById(dispId).textContent = fmtNum(v);
+}
+
+// Update display raw (for % and months - no grouping needed but keep consistent)
+function updateDispRaw(realId, dispId) {
+  const v = document.getElementById(realId).value;
+  document.getElementById(dispId).textContent = v || '0';
+}
+
+// Sync slider from input
+function syncSl(realId, slId, min, max) {
+  const v = parseFloat(document.getElementById(realId).value) || 0;
+  document.getElementById(slId).value = Math.min(Math.max(v, min), max);
+}
+
+// Sync input+display from slider
+function syncFromSl(slId, realId, dispId, raw) {
+  const v = document.getElementById(slId).value;
+  document.getElementById(realId).value = v;
+  if (raw) {
+    document.getElementById(dispId).textContent = v;
+  } else {
+    document.getElementById(dispId).textContent = fmtNum(parseFloat(v));
+  }
+}
+
+// ─── TAB SWITCH ───
+function switchTab(name) {
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+  document.getElementById('tab-'+name).classList.add('active');
+  document.getElementById('panel-'+name).classList.add('active');
+}
+
+function toggleSched(id) {
+  document.getElementById(id).classList.toggle('show');
+}
+
+// ─── BAR CHART ───
+function setBar(fillId, valId, pct, text) {
+  document.getElementById(fillId).style.width = Math.min(pct, 100) + '%';
+  document.getElementById(valId).textContent = text;
+}
+
+function setTxt(id, txt) { document.getElementById(id).textContent = txt; }
+
+// ─── DEPOSIT CALC ───
+function calcDeposit() {
+  const principal = parseFloat(document.getElementById('d-amount-real').value) || 0;
+  const rate = parseFloat(document.getElementById('d-rate-real').value) || 0;
+  const months = Math.round(parseFloat(document.getElementById('d-months-real').value) || 1);
+  const type = document.getElementById('d-type').value;
+  const extraMonthly = parseFloat(document.getElementById('d-extra-real').value) || 0;
+
+  const monthlyRate = rate / 100 / 12;
+  let balance = principal;
+  let totalInterest = 0;
+  let totalExtra = 0;
+  const rows = [];
+
+  for (let m = 1; m <= months; m++) {
+    let interest;
+    if (type === 'compound') {
+      interest = balance * monthlyRate;
+      balance = balance * (1 + monthlyRate) + extraMonthly;
+    } else {
+      interest = principal * monthlyRate;
+      balance += interest + extraMonthly;
+    }
+    totalInterest += interest;
+    totalExtra += extraMonthly;
+    rows.push({ m, interest: Math.round(interest), total: Math.round(balance) });
+  }
+
+  const total = balance;
+  const invested = principal + totalExtra;
+  const years = months / 12;
+  const eff = years > 0 ? (Math.pow(total / (principal || 1), 1/years) - 1) * 100 : 0;
+
+  document.getElementById('d-result').classList.add('show');
+  setTxt('d-total', fmtNum(total) + ' so\'m');
+  setTxt('d-r-principal', fmtNum(principal) + ' so\'m');
+  setTxt('d-r-extra', fmtNum(totalExtra) + ' so\'m');
+  setTxt('d-r-profit', '+' + fmtNum(totalInterest) + ' so\'m');
+  setTxt('d-r-eff', eff.toFixed(2) + '%');
+
+  const pPct = total > 0 ? (principal/total)*100 : 0;
+  const ePct = total > 0 ? (totalExtra/total)*100 : 0;
+  const iPct = total > 0 ? (totalInterest/total)*100 : 0;
+  setBar('db-p','db-p-v', pPct, fmtShort(principal));
+  setBar('db-e','db-e-v', ePct, fmtShort(totalExtra));
+  setBar('db-i','db-i-v', iPct, fmtShort(totalInterest));
+
+  const tbody = document.getElementById('d-sched-body');
+  tbody.innerHTML = rows.map(r =>
+    `<tr><td>${r.m}</td><td>${fmtNum(r.interest)}</td><td>${fmtNum(r.total)}</td></tr>`
+  ).join('');
+
+  document.getElementById('d-result').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+}
+
+// ─── CREDIT CALC ───
+function calcCredit() {
+  const rawAmount = parseFloat(document.getElementById('c-amount-real').value) || 0;
+  const down = parseFloat(document.getElementById('c-down-real').value) || 0;
+  const loan = rawAmount - down;
+  const annualRate = parseFloat(document.getElementById('c-rate-real').value) || 0;
+  const months = Math.round(parseFloat(document.getElementById('c-months-real').value) || 1);
+  const type = document.getElementById('c-type').value;
+  const mr = annualRate / 100 / 12;
+
+  let monthlyPay, totalInterest = 0, rows = [];
+
+  if (type === 'annuity') {
+    monthlyPay = mr === 0 ? loan / months :
+      loan * (mr * Math.pow(1+mr, months)) / (Math.pow(1+mr, months) - 1);
+    let bal = loan;
+    for (let m = 1; m <= months; m++) {
+      const interest = bal * mr;
+      const principal = monthlyPay - interest;
+      bal -= principal;
+      totalInterest += interest;
+      rows.push({ m, pay: Math.round(monthlyPay), principal: Math.round(principal), interest: Math.round(interest), balance: Math.max(0, Math.round(bal)) });
+    }
+  } else {
+    const pPart = loan / months;
+    let bal = loan;
+    for (let m = 1; m <= months; m++) {
+      const interest = bal * mr;
+      const pay = pPart + interest;
+      bal -= pPart;
+      totalInterest += interest;
+      rows.push({ m, pay: Math.round(pay), principal: Math.round(pPart), interest: Math.round(interest), balance: Math.max(0, Math.round(bal)) });
+    }
+    monthlyPay = rows[0].pay;
+  }
+
+  const totalPay = loan + totalInterest;
+  const overpayPct = loan > 0 ? (totalInterest / loan) * 100 : 0;
+
+  document.getElementById('c-result').classList.add('show');
+  setTxt('c-monthly-pay', fmtNum(monthlyPay) + ' so\'m');
+  setTxt('c-r-principal', fmtNum(loan) + ' so\'m');
+  setTxt('c-r-interest', fmtNum(totalInterest) + ' so\'m');
+  setTxt('c-r-total', fmtNum(totalPay) + ' so\'m');
+  setTxt('c-r-overpay', overpayPct.toFixed(1) + '%');
+
+  const lPct = totalPay > 0 ? (loan/totalPay)*100 : 0;
+  const iPct = totalPay > 0 ? (totalInterest/totalPay)*100 : 0;
+  setBar('cb-l','cb-l-v', lPct, fmtShort(loan));
+  setBar('cb-i','cb-i-v', iPct, fmtShort(totalInterest));
+
+  const tbody = document.getElementById('c-sched-body');
+  tbody.innerHTML = rows.map(r =>
+    `<tr><td>${r.m}</td><td>${fmtNum(r.pay)}</td><td>${fmtNum(r.principal)}</td><td>${fmtNum(r.interest)}</td><td>${fmtNum(r.balance)}</td></tr>`
+  ).join('');
+
+  document.getElementById('c-result').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+}
+
+// ─── PWA INSTALL ───
+let deferredPrompt;
+window.addEventListener('beforeinstallprompt', (e) => {
+  e.preventDefault();
+  deferredPrompt = e;
+  document.getElementById('install-banner').classList.add('show');
+});
+
+document.getElementById('install-btn').addEventListener('click', async () => {
+  if (deferredPrompt) {
+    deferredPrompt.prompt();
+    const { outcome } = await deferredPrompt.userChoice;
+    deferredPrompt = null;
+    document.getElementById('install-banner').classList.remove('show');
+  }
+});
+
+window.addEventListener('appinstalled', () => {
+  document.getElementById('install-banner').classList.remove('show');
+});
+
+// ─── AUTO CALC ───
+calcDeposit();
+calcCredit();
+
+// ─── SERVICE WORKER ───
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('sw.js').catch(() => {});
+}
+</script>
+</body>
+</html>
